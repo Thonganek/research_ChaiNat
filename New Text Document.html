@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Submission & Monitoring System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #0f766e;
+            --primary-light: #14b8a6;
+            --primary-dark: #0d5f57;
+            --accent: #06b6d4;
+            --bg: #f0fdf9;
+            --bg2: #e6f7f5;
+            --surface: #ffffff;
+            --surface2: #f8fafc;
+            --border: rgba(15,118,110,0.15);
+            --text: #0f2923;
+            --text-muted: #6b7280;
+            --shadow-sm: 0 2px 8px rgba(15,118,110,0.08);
+            --shadow-md: 0 8px 30px rgba(15,118,110,0.12);
+            --shadow-lg: 0 20px 60px rgba(15,118,110,0.15);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        body.dark-mode {
+            --bg: #0a1628; --bg2: #0f1f35;
+            --surface: #152236; --surface2: #1e2d42;
+            --border: rgba(20,184,166,0.2);
+            --text: #e2f4f2; --text-muted: #94a3b8;
+            --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+            --shadow-md: 0 8px 30px rgba(0,0,0,0.4);
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Kanit', sans-serif; background: var(--bg); color: var(--text); transition: var(--transition); min-height: 100vh; }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 99px; }
+
+        /* ── Loader ── */
+        #loader {
+            position: fixed; inset: 0;
+            background: rgba(255,255,255,0.85);
+            backdrop-filter: blur(6px);
+            z-index: 9999; display: none;
+            flex-direction: column; justify-content: center; align-items: center; gap: 16px;
+        }
+        body.dark-mode #loader { background: rgba(10,22,40,0.85); }
+        .loader-ring {
+            width: 56px; height: 56px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary-light);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #loader p { font-size: 14px; color: var(--text-muted); font-weight: 500; margin: 0; }
+
+        /* ── Navbar ── */
+        .navbar-custom {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--primary-light) 100%);
+            box-shadow: 0 4px 24px rgba(15,118,110,0.35);
+            padding: 12px 24px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .navbar-brand { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; display: flex; align-items: center; gap: 10px; }
+        .brand-icon {
+            width: 36px; height: 36px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; backdrop-filter: blur(4px);
+        }
+        .nav-badge {
+            font-size: 10px; background: rgba(255,255,255,0.2);
+            padding: 2px 8px; border-radius: 99px; font-weight: 400;
+            margin-left: 4px; vertical-align: middle;
+        }
+
+        /* ── Admin Chip ── */
+        .admin-chip {
+            display: flex; align-items: center; gap: 6px;
+            background: rgba(245,158,11,0.25);
+            border: 1px solid rgba(245,158,11,0.5);
+            border-radius: 99px;
+            padding: 4px 12px 4px 6px;
+            color: #fef3c7;
+            font-size: 12px; font-weight: 600;
+        }
+        .admin-chip .avatar {
+            width: 24px; height: 24px;
+            background: rgba(245,158,11,0.5);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px;
+        }
+
+        /* ── Sidebar ── */
+        .main-wrapper { display: flex; min-height: calc(100vh - 70px); }
+        .sidebar {
+            width: 220px; min-width: 220px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 24px 16px;
+            position: sticky; top: 70px;
+            height: calc(100vh - 70px);
+            overflow-y: auto;
+            box-shadow: var(--shadow-sm);
+        }
+        .sidebar-label {
+            font-size: 10px; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 1.5px;
+            color: var(--text-muted); padding: 0 8px; margin: 0 0 8px;
+        }
+        .nav-pills .nav-link {
+            color: var(--text-muted); border-radius: var(--radius-sm);
+            padding: 10px 14px; font-size: 14px; font-weight: 500;
+            display: flex; align-items: center; gap: 10px;
+            margin-bottom: 4px; transition: var(--transition);
+            border: 1px solid transparent;
+        }
+        .nav-pills .nav-link:hover { background: var(--bg2); color: var(--primary); }
+        .nav-pills .nav-link.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: #fff; box-shadow: 0 4px 14px rgba(15,118,110,0.3);
+            border-color: transparent;
+        }
+        .nav-pills .nav-link .nav-icon {
+            width: 28px; height: 28px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.06); font-size: 13px; flex-shrink: 0;
+        }
+        .nav-pills .nav-link.active .nav-icon { background: rgba(255,255,255,0.2); }
+        .sidebar-divider { height: 1px; background: var(--border); margin: 12px 0; }
+        .sidebar-admin-note {
+            font-size: 11px; color: var(--text-muted);
+            padding: 8px; text-align: center;
+            border: 1px dashed var(--border);
+            border-radius: 8px; margin-top: 4px;
+        }
+
+        /* ── Content ── */
+        .content-area { flex: 1; padding: 28px 28px 48px; min-width: 0; background: var(--bg); }
+        .page-header { margin-bottom: 24px; }
+        .page-header h4 { font-size: 22px; font-weight: 700; color: var(--text); margin: 0 0 4px; }
+        .page-header p { color: var(--text-muted); font-size: 13px; margin: 0; }
+
+        /* ── Cards ── */
+        .card-custom {
+            background: var(--surface); border-radius: var(--radius);
+            border: 1px solid var(--border); box-shadow: var(--shadow-sm); transition: var(--transition);
+        }
+        .card-custom:hover { box-shadow: var(--shadow-md); }
+
+        /* ── Stat Cards ── */
+        .stat-card {
+            background: var(--surface); border-radius: var(--radius);
+            border: 1px solid var(--border); padding: 20px 24px;
+            box-shadow: var(--shadow-sm);
+            display: flex; align-items: center; gap: 16px;
+            transition: var(--transition); position: relative; overflow: hidden;
+        }
+        .stat-card::before {
+            content: ''; position: absolute; top: 0; right: 0;
+            width: 80px; height: 80px; border-radius: 50%;
+            opacity: 0.06; transform: translate(20px,-20px);
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .stat-card.blue::before { background: #3b82f6; }
+        .stat-card.yellow::before { background: #f59e0b; }
+        .stat-card.red::before { background: #ef4444; }
+        .stat-card.green::before { background: #10b981; }
+        .stat-icon { width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+        .stat-icon.blue   { background: #eff6ff; color: #3b82f6; }
+        .stat-icon.yellow { background: #fffbeb; color: #f59e0b; }
+        .stat-icon.red    { background: #fef2f2; color: #ef4444; }
+        .stat-icon.green  { background: #ecfdf5; color: #10b981; }
+        body.dark-mode .stat-icon.blue   { background: rgba(59,130,246,0.15); }
+        body.dark-mode .stat-icon.yellow { background: rgba(245,158,11,0.15); }
+        body.dark-mode .stat-icon.red    { background: rgba(239,68,68,0.15); }
+        body.dark-mode .stat-icon.green  { background: rgba(16,185,129,0.15); }
+        .stat-label { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-bottom: 2px; }
+        .stat-value {
+            font-size: 32px; font-weight: 700; line-height: 1;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+        .stat-card.yellow .stat-value { background: linear-gradient(135deg,#f59e0b,#fbbf24); -webkit-background-clip: text; background-clip: text; }
+        .stat-card.red    .stat-value { background: linear-gradient(135deg,#ef4444,#f87171); -webkit-background-clip: text; background-clip: text; }
+        .stat-card.green  .stat-value { background: linear-gradient(135deg,#10b981,#34d399); -webkit-background-clip: text; background-clip: text; }
+
+        /* ── Charts ── */
+        .chart-wrapper { padding: 24px; }
+        .chart-title {
+            font-size: 15px; font-weight: 600; color: var(--text);
+            display: flex; align-items: center; gap: 8px; margin-bottom: 20px;
+        }
+        .chart-title-icon {
+            width: 30px; height: 30px; border-radius: 8px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 13px;
+        }
+        .chart-container { position: relative; height: 240px; width: 100%; }
+
+        /* ── Table ── */
+        .table-wrapper { padding: 24px; }
+        .table-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+        }
+        .table-header h5 { font-size: 15px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; margin: 0; }
+        .table-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+        .table { font-size: 13px; }
+        .table > thead { background: var(--bg2); }
+        .table > thead th {
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.8px; color: var(--text-muted);
+            border-bottom: 1px solid var(--border); padding: 12px 16px; white-space: nowrap;
+        }
+        .table > tbody td { padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text); }
+        .table > tbody tr:hover td { background: var(--bg2); }
+        .table > tbody tr:last-child td { border-bottom: none; }
+
+        /* ── Badges ── */
+        .badge-status {
+            padding: 5px 12px; border-radius: 99px;
+            font-size: 12px; font-weight: 500;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .badge-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+        .badge-pending  { background: #fffbeb; color: #b45309; }
+        .badge-edit     { background: #fef2f2; color: #b91c1c; }
+        .badge-approved { background: #ecfdf5; color: #065f46; }
+        body.dark-mode .badge-pending  { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        body.dark-mode .badge-edit     { background: rgba(239,68,68,0.15);  color: #f87171; }
+        body.dark-mode .badge-approved { background: rgba(16,185,129,0.15); color: #34d399; }
+
+        /* ── Form ── */
+        .form-wrapper { padding: 28px; }
+        .form-section-title {
+            font-size: 13px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 1px; color: var(--primary);
+            padding-bottom: 10px; border-bottom: 2px solid var(--border);
+            margin-bottom: 20px; display: flex; align-items: center; gap: 8px;
+        }
+        .form-label { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+        .form-label .req { color: #ef4444; margin-left: 2px; }
+        .form-control, .form-select {
+            border-radius: var(--radius-sm); border: 1.5px solid var(--border);
+            background: var(--surface2); color: var(--text);
+            font-family: 'Kanit', sans-serif; font-size: 13px;
+            padding: 10px 14px; transition: var(--transition);
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-light);
+            box-shadow: 0 0 0 3px rgba(20,184,166,0.15);
+            background: var(--surface); outline: none;
+        }
+        .form-control::placeholder { color: #adb5bd; }
+        body.dark-mode .form-control,
+        body.dark-mode .form-select { background: var(--surface2); color: var(--text); border-color: var(--border); }
+        body.dark-mode .form-control option,
+        body.dark-mode .form-select option { background: var(--surface2); }
+
+        /* File upload */
+        .file-input-wrapper {
+            border: 2px dashed var(--border); border-radius: var(--radius-sm);
+            padding: 16px; text-align: center; cursor: pointer;
+            transition: var(--transition); background: var(--surface2);
+        }
+        .file-input-wrapper:hover { border-color: var(--primary-light); background: var(--bg2); }
+        .file-input-wrapper input[type="file"] { display: none; }
+        .file-label { display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; color: var(--text-muted); font-size: 13px; }
+        .file-label i { font-size: 24px; color: var(--primary-light); }
+        .file-name-display { font-size: 12px; color: var(--primary); margin-top: 4px; font-weight: 500; }
+
+        /* ── Buttons ── */
+        .btn-primary-custom {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white; border: none; border-radius: var(--radius-sm);
+            padding: 10px 20px; font-family: 'Kanit', sans-serif;
+            font-size: 14px; font-weight: 500; cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 14px rgba(15,118,110,0.3);
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-primary-custom:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15,118,110,0.4); color: white; }
+        .btn-secondary-custom {
+            background: var(--surface2); color: var(--text-muted);
+            border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+            padding: 10px 20px; font-family: 'Kanit', sans-serif;
+            font-size: 14px; font-weight: 500; cursor: pointer; transition: var(--transition);
+        }
+        .btn-secondary-custom:hover { background: var(--bg2); color: var(--text); }
+        .btn-icon {
+            width: 34px; height: 34px; border-radius: 8px;
+            display: inline-flex; align-items: center; justify-content: center;
+            border: 1.5px solid var(--border); background: var(--surface);
+            color: var(--text-muted); cursor: pointer; transition: var(--transition); font-size: 13px;
+        }
+        .btn-icon:hover { background: var(--bg2); color: var(--primary); border-color: var(--primary-light); }
+        .form-control-sm-custom {
+            height: 34px; padding: 0 12px; border-radius: 8px;
+            border: 1.5px solid var(--border); background: var(--surface);
+            color: var(--text); font-family: 'Kanit', sans-serif; font-size: 13px;
+        }
+        .form-control-sm-custom:focus { border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(20,184,166,0.12); outline: none; }
+        .btn-export {
+            height: 34px; padding: 0 14px; border-radius: 8px;
+            background: #ecfdf5; color: #065f46; border: 1.5px solid #6ee7b7;
+            font-family: 'Kanit', sans-serif; font-size: 13px; font-weight: 500;
+            cursor: pointer; transition: var(--transition);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-export:hover { background: #d1fae5; }
+        body.dark-mode .btn-export { background: rgba(16,185,129,0.12); color: #34d399; border-color: rgba(52,211,153,0.3); }
+
+        /* ── Navbar buttons ── */
+        .btn-nav {
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3);
+            color: white; border-radius: 8px; padding: 6px 14px;
+            font-family: 'Kanit', sans-serif; font-size: 13px; font-weight: 500;
+            cursor: pointer; transition: var(--transition);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-nav:hover { background: rgba(255,255,255,0.25); }
+        .btn-nav-dark {
+            width: 34px; height: 34px; border-radius: 8px;
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.2);
+            color: white; display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: var(--transition);
+        }
+        .btn-nav-dark:hover { background: rgba(255,255,255,0.25); }
+
+        /* ── Modal ── */
+        .modal-content {
+            border-radius: var(--radius); border: 1px solid var(--border);
+            box-shadow: var(--shadow-lg); background: var(--surface);
+        }
+        .modal-header {
+            border-bottom: 1px solid var(--border); padding: 20px 24px;
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            border-radius: var(--radius) var(--radius) 0 0;
+        }
+        .modal-header .modal-title { color: white; font-weight: 600; font-size: 16px; }
+        .modal-header .btn-close { filter: invert(1); }
+        .modal-body { padding: 24px; color: var(--text); }
+        .modal-footer { border-top: 1px solid var(--border); padding: 16px 24px; }
+
+        /* ── Login Modal special ── */
+        .login-modal-header {
+            background: linear-gradient(135deg, #1e3a5f, #2563eb);
+            border-radius: var(--radius) var(--radius) 0 0;
+            padding: 28px 24px;
+            text-align: center;
+            border-bottom: none;
+        }
+        .login-icon-wrap {
+            width: 64px; height: 64px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 50%; margin: 0 auto 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; color: white;
+        }
+        .login-modal-header h5 { color: white; font-weight: 700; font-size: 18px; margin: 0 0 4px; }
+        .login-modal-header p  { color: rgba(255,255,255,0.7); font-size: 13px; margin: 0; }
+
+        /* ── File badge ── */
+        a.file-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 3px 10px; border-radius: 6px;
+            font-size: 11px; font-weight: 500;
+            text-decoration: none; transition: var(--transition);
+        }
+        a.file-badge.ch1 { background: #eff6ff; color: #1d4ed8; }
+        a.file-badge.ch2 { background: #f0fdf4; color: #15803d; }
+        a.file-badge:hover { filter: brightness(0.9); transform: translateY(-1px); }
+
+        /* ── Action buttons ── */
+        .btn-eval {
+            padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 500;
+            font-family: 'Kanit', sans-serif; border: 1.5px solid var(--primary-light);
+            background: transparent; color: var(--primary); cursor: pointer; transition: var(--transition);
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-eval:hover { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; border-color: transparent; }
+        .btn-view-comment {
+            padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 500;
+            font-family: 'Kanit', sans-serif; border: 1.5px solid var(--border);
+            background: var(--surface2); color: var(--text-muted); cursor: pointer; transition: var(--transition);
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-view-comment:hover { background: var(--bg2); color: var(--text); }
+
+        /* ── Lock overlay for admin tab ── */
+        .lock-overlay {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 80px 20px; text-align: center; color: var(--text-muted);
+        }
+        .lock-overlay .lock-icon {
+            width: 72px; height: 72px; border-radius: 50%;
+            background: var(--bg2); border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 30px; color: var(--text-muted); margin-bottom: 16px;
+        }
+        .lock-overlay h5 { font-size: 18px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+        .lock-overlay p  { font-size: 14px; margin-bottom: 20px; }
+
+        .empty-state { text-align: center; padding: 48px 20px; color: var(--text-muted); }
+        .empty-state i { font-size: 40px; opacity: 0.3; margin-bottom: 12px; display: block; }
+        .empty-state p { font-size: 14px; margin: 0; }
+
+        /* ── Message styles ── */
+        .msg-form-card {
+            background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+            border: 1px solid #c4b5fd; border-radius: var(--radius); padding: 28px; margin-bottom: 20px;
+        }
+        body.dark-mode .msg-form-card {
+            background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.1));
+            border-color: rgba(167,139,250,0.3);
+        }
+        .msg-form-title { font-size: 18px; font-weight: 700; color: #4c1d95; display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+        body.dark-mode .msg-form-title { color: #c4b5fd; }
+        .msg-form-subtitle { font-size: 13px; color: #7c3aed; margin-bottom: 20px; }
+        body.dark-mode .msg-form-subtitle { color: #a78bfa; }
+        .msg-bubble {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; padding: 16px 18px; margin-bottom: 10px; transition: var(--transition);
+        }
+        .msg-bubble:hover { box-shadow: var(--shadow-sm); }
+        .msg-bubble-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .msg-sender { font-size: 14px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+        .msg-date { font-size: 11px; color: var(--text-muted); }
+        .msg-text { font-size: 14px; color: var(--text); line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+        .msg-count-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #6366f1; color: white; font-size: 10px; font-weight: 700;
+            min-width: 18px; height: 18px; border-radius: 99px; padding: 0 4px; margin-left: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { display: none; }
+            .content-area { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loader -->
+    <div id="loader">
+        <div class="loader-ring"></div>
+        <p>กำลังประมวลผล...</p>
+    </div>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <div class="brand-icon"><i class="fas fa-microscope"></i></div>
+                Research System
+                <span class="nav-badge">v2.0</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+                <div class="d-flex align-items-center gap-2">
+                    <!-- Admin status / login button -->
+                    <div id="adminLoggedIn" style="display:none">
+                        <div class="admin-chip">
+                            <div class="avatar"><i class="fas fa-user-shield" style="font-size:10px"></i></div>
+                            ผู้ตรวจ (Admin)
+                            <button onclick="adminLogout()" style="background:none;border:none;color:#fef3c7;cursor:pointer;font-size:11px;padding:0;margin-left:4px" title="ออกจากระบบ">
+                                <i class="fas fa-sign-out-alt"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button id="adminLoginBtn" class="btn-nav" onclick="showLoginModal()">
+                        <i class="fas fa-lock"></i> เข้าสู่ระบบ Admin
+                    </button>
+                    <button class="btn-nav-dark" onclick="toggleDarkMode()">
+                        <i class="fas fa-moon" id="darkIcon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main layout -->
+    <div class="main-wrapper">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <p class="sidebar-label">เมนูหลัก</p>
+            <ul class="nav nav-pills flex-column" id="myTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active w-100 text-start" id="dashboard-tab" data-bs-toggle="tab" data-bs-target="#dashboard" type="button">
+                        <span class="nav-icon"><i class="fas fa-chart-line"></i></span>
+                        Dashboard
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link w-100 text-start" id="submit-tab" data-bs-toggle="tab" data-bs-target="#submit" type="button">
+                        <span class="nav-icon"><i class="fas fa-upload"></i></span>
+                        ส่งงานวิจัยใหม่
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link w-100 text-start" id="list-tab" data-bs-toggle="tab" data-bs-target="#listpane" type="button">
+                        <span class="nav-icon"><i class="fas fa-table-list"></i></span>
+                        รายการงานวิจัย
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link w-100 text-start" id="message-tab" data-bs-toggle="tab" data-bs-target="#messagepane" type="button">
+                        <span class="nav-icon"><i class="fas fa-comments"></i></span>
+                        อยากบอกอะไรไหม?
+                        <span class="msg-count-badge" id="msgBadge" style="display:none"></span>
+                    </button>
+                </li>
+            </ul>
+
+            <div class="sidebar-divider"></div>
+            <p class="sidebar-label">สำหรับผู้ตรวจ</p>
+            <div class="sidebar-admin-note" id="sidebarAdminNote">
+                <i class="fas fa-lock" style="color:var(--text-muted);font-size:16px;display:block;margin-bottom:4px"></i>
+                ต้องเข้าสู่ระบบ Admin<br>เพื่อตรวจประเมิน
+            </div>
+            <div id="sidebarAdminInfo" style="display:none; padding:8px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:8px; text-align:center; font-size:12px; color:#b45309;">
+                <i class="fas fa-circle-check" style="color:#10b981; margin-right:4px"></i>
+                เข้าสู่ระบบแล้ว
+            </div>
+        </aside>
+
+        <!-- Content -->
+        <main class="content-area">
+            <div class="tab-content" id="myTabContent">
+
+                <!-- ── Dashboard ── -->
+                <div class="tab-pane fade show active" id="dashboard" role="tabpanel">
+                    <div class="page-header">
+                        <h4><i class="fas fa-chart-line me-2" style="color:var(--primary-light)"></i>Dashboard ภาพรวมงานวิจัย</h4>
+                        <p>สรุปสถานะและสถิติงานวิจัยทั้งหมดในระบบ</p>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card blue">
+                                <div class="stat-icon blue"><i class="fas fa-layer-group"></i></div>
+                                <div>
+                                    <div class="stat-label">งานวิจัยทั้งหมด</div>
+                                    <div class="stat-value" id="countAll">0</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card yellow">
+                                <div class="stat-icon yellow"><i class="fas fa-clock"></i></div>
+                                <div>
+                                    <div class="stat-label">รอตรวจ</div>
+                                    <div class="stat-value" id="countPending">0</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card red">
+                                <div class="stat-icon red"><i class="fas fa-pen-to-square"></i></div>
+                                <div>
+                                    <div class="stat-label">ต้องแก้ไข</div>
+                                    <div class="stat-value" id="countEdit">0</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card green">
+                                <div class="stat-icon green"><i class="fas fa-circle-check"></i></div>
+                                <div>
+                                    <div class="stat-label">อนุมัติแล้ว</div>
+                                    <div class="stat-value" id="countApproved">0</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card-custom chart-wrapper">
+                                <div class="chart-title">
+                                    <span class="chart-title-icon"><i class="fas fa-chart-pie"></i></span>
+                                    สัดส่วนประเภทงานวิจัย
+                                </div>
+                                <div class="chart-container"><canvas id="typeChart"></canvas></div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card-custom chart-wrapper">
+                                <div class="chart-title">
+                                    <span class="chart-title-icon"><i class="fas fa-chart-bar"></i></span>
+                                    สถานะงานวิจัยภาพรวม
+                                </div>
+                                <div class="chart-container"><canvas id="statusChart"></canvas></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Research List ── -->
+                <div class="tab-pane fade" id="listpane" role="tabpanel">
+                    <div class="page-header">
+                        <h4><i class="fas fa-table-list me-2" style="color:var(--primary-light)"></i>รายการงานวิจัย</h4>
+                        <p>ค้นหา กรอง และจัดการงานวิจัยทั้งหมดในระบบ</p>
+                    </div>
+                    <div class="card-custom table-wrapper">
+                        <div class="table-header">
+                            <h5><i class="fas fa-list" style="color:var(--primary-light)"></i> งานวิจัยทั้งหมด</h5>
+                            <div class="table-controls">
+                                <input type="text" id="searchInput" class="form-control-sm-custom" style="width:180px" placeholder="ค้นหา..." onkeyup="renderTable()">
+                                <select id="statusFilter" class="form-control-sm-custom" onchange="renderTable()">
+                                    <option value="all">สถานะทั้งหมด</option>
+                                    <option value="รอตรวจ">รอตรวจ</option>
+                                    <option value="แก้ไข">แก้ไข</option>
+                                    <option value="อนุมัติ">อนุมัติ</option>
+                                </select>
+                                <button class="btn-export" onclick="exportCSV()">
+                                    <i class="fas fa-file-excel"></i> Export
+                                </button>
+                                <button class="btn-icon" onclick="fetchData()" title="รีเฟรช">
+                                    <i class="fas fa-rotate-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Research ID</th>
+                                        <th>วันที่ส่ง</th>
+                                        <th>ชื่องานวิจัย / ผู้วิจัย</th>
+                                        <th>ตำแหน่ง</th>
+                                        <th>รูปแบบ</th>
+                                        <th>ไฟล์แนบ</th>
+                                        <th>สถานะ</th>
+                                        <th>จัดการ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tableBody">
+                                    <tr><td colspan="8"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>กำลังโหลดข้อมูล...</p></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Submit Form ── -->
+                <div class="tab-pane fade" id="submit" role="tabpanel">
+                    <div class="page-header">
+                        <h4><i class="fas fa-file-circle-plus me-2" style="color:var(--primary-light)"></i>แบบฟอร์มส่งงานวิจัย</h4>
+                        <p>กรุณากรอกข้อมูลให้ครบถ้วนก่อนกดบันทึก</p>
+                    </div>
+                    <div class="card-custom form-wrapper">
+                        <form id="researchForm" onsubmit="handleFormSubmit(event)">
+
+                            <div class="form-section-title"><i class="fas fa-user"></i> ข้อมูลผู้วิจัย</div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label">ชื่อ-สกุล ผู้วิจัย <span class="req">*</span></label>
+                                    <input type="text" class="form-control" id="f_name" placeholder="กรอกชื่อ-สกุล" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">ตำแหน่งผู้วิจัย <span class="req">*</span></label>
+                                    <input type="text" class="form-control" id="f_position" placeholder="เช่น พยาบาลวิชาชีพ, นักวิชาการสาธารณสุข" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">หน่วยงาน <span class="req">*</span></label>
+                                    <input type="text" class="form-control" id="f_dept" placeholder="กรอกหน่วยงาน" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">เบอร์โทรศัพท์ <span class="req">*</span></label>
+                                    <input type="tel" class="form-control" id="f_phone" placeholder="0XX-XXX-XXXX" required>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Email <span class="req">*</span></label>
+                                    <input type="email" class="form-control" id="f_email" placeholder="example@email.com" required>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title"><i class="fas fa-book-open"></i> ข้อมูลงานวิจัย</div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-12">
+                                    <label class="form-label">ชื่อเรื่องงานวิจัย (ภาษาไทย) <span class="req">*</span></label>
+                                    <input type="text" class="form-control" id="f_title_th" placeholder="ชื่อเรื่อง ภาษาไทย" required>
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label">ชื่อเรื่องงานวิจัย (ภาษาอังกฤษ) <span class="req">*</span></label>
+                                    <input type="text" class="form-control" id="f_title_en" placeholder="Research Title in English" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">รูปแบบการวิจัย <span class="req">*</span></label>
+                                    <select class="form-select" id="f_type" required>
+                                        <option value="">-- เลือกรูปแบบ --</option>
+                                        <option>R&D</option>
+                                        <option>Action Research</option>
+                                        <option>Quasi Experimental</option>
+                                        <option>Analytical Study</option>
+                                        <option>Cross-sectional</option>
+                                        <option>Cohort</option>
+                                        <option>Case-Control</option>
+                                        <option>Qualitative Research</option>
+                                        <option>Mixed Methods</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">กลุ่มตัวอย่าง</label>
+                                    <input type="text" class="form-control" id="f_sample" placeholder="เช่น ผู้ป่วยเบาหวาน">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">สถานที่ศึกษา</label>
+                                    <input type="text" class="form-control" id="f_location" placeholder="เช่น โรงพยาบาล...">
+                                </div>
+                                <div class="col-md-12">
+                                    <label class="form-label">วัตถุประสงค์การวิจัย</label>
+                                    <textarea class="form-control" id="f_objective" rows="3" placeholder="ระบุวัตถุประสงค์ของการวิจัย..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="form-section-title"><i class="fas fa-paperclip"></i> ไฟล์แนบ</div>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label">บทที่ 1 (PDF/Docx ไม่เกิน 20MB)</label>
+                                    <div class="file-input-wrapper" onclick="document.getElementById('f_file1').click()">
+                                        <input type="file" id="f_file1" accept=".pdf,.doc,.docx" onchange="showFileName('f_file1','file1name')">
+                                        <label class="file-label">
+                                            <i class="fas fa-cloud-arrow-up"></i>
+                                            <span>คลิกเพื่อเลือกไฟล์ บทที่ 1</span>
+                                            <small>PDF, DOC, DOCX</small>
+                                        </label>
+                                        <div class="file-name-display" id="file1name"></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">บทที่ 2 (PDF/Docx ไม่เกิน 20MB)</label>
+                                    <div class="file-input-wrapper" onclick="document.getElementById('f_file2').click()">
+                                        <input type="file" id="f_file2" accept=".pdf,.doc,.docx" onchange="showFileName('f_file2','file2name')">
+                                        <label class="file-label">
+                                            <i class="fas fa-cloud-arrow-up"></i>
+                                            <span>คลิกเพื่อเลือกไฟล์ บทที่ 2</span>
+                                            <small>PDF, DOC, DOCX</small>
+                                        </label>
+                                        <div class="file-name-display" id="file2name"></div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">หมายเหตุเพิ่มเติม</label>
+                                    <textarea class="form-control" id="f_remarks" rows="2" placeholder="ข้อมูลเพิ่มเติม (ถ้ามี)..."></textarea>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end gap-2 pt-2" style="border-top:1px solid var(--border)">
+                                <button type="reset" class="btn-secondary-custom" onclick="clearFileNames()">
+                                    <i class="fas fa-rotate-left me-1"></i> ล้างข้อมูล
+                                </button>
+                                <button type="submit" class="btn-primary-custom">
+                                    <i class="fas fa-paper-plane"></i> บันทึกและส่งข้อมูล
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- ── Messages ── -->
+                <div class="tab-pane fade" id="messagepane" role="tabpanel">
+                    <div class="page-header">
+                        <h4><i class="fas fa-comments me-2" style="color:#6366f1"></i>อยากบอกอยากพูดอะไรไหมครับ?</h4>
+                        <p>มีอะไรอยากจะบอก สอบถาม หรือปรึกษา พิมพ์ไว้ได้เลยครับ อาจารย์ยินดีรับฟัง</p>
+                    </div>
+
+                    <!-- Form (ทุกคนเห็น) -->
+                    <div class="msg-form-card">
+                        <div class="msg-form-title">
+                            <i class="fas fa-comment-dots" style="font-size:20px"></i>
+                            อยากบอกอยากพูดอะไรไหมครับ?
+                        </div>
+                        <p class="msg-form-subtitle">มีอะไรก็พิมพ์ไว้ได้เลยครับ ไม่ว่าจะเป็นคำถาม ข้อสงสัย ข้อเสนอแนะ หรืออยากเล่าอะไรให้ฟังก็ได้ครับ 😊</p>
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label">ชื่อ-สกุลผู้ส่งข้อความ <span class="req">*</span></label>
+                                <input type="text" class="form-control" id="msg_sender" placeholder="กรอกชื่อ-สกุลของคุณ">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label">ข้อความ <span class="req">*</span></label>
+                                <textarea class="form-control" id="msg_text" rows="4"
+                                    placeholder="พิมพ์ได้เลยครับ ไม่ต้องเกร็ง..."></textarea>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end mt-3">
+                            <button class="btn-primary-custom" onclick="sendMessage()"
+                                style="background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 4px 14px rgba(99,102,241,0.35)">
+                                <i class="fas fa-paper-plane"></i> ส่งข้อความ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Admin-only: รายการข้อความ -->
+                    <div id="msgListSection" style="display:none">
+                        <div class="card-custom table-wrapper">
+                            <div class="table-header">
+                                <h5 style="display:flex;align-items:center;gap:8px;color:var(--text)">
+                                    <span style="width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#4f46e5,#7c3aed);display:flex;align-items:center;justify-content:center;color:white;font-size:13px">
+                                        <i class="fas fa-inbox"></i>
+                                    </span>
+                                    ข้อความจากผู้วิจัยทั้งหมด
+                                </h5>
+                                <button class="btn-icon" onclick="fetchMessages()" title="รีเฟรช">
+                                    <i class="fas fa-rotate-right"></i>
+                                </button>
+                            </div>
+                            <div id="msgList">
+                                <div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>กำลังโหลด...</p></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ── Admin Login Modal ── -->
+    <div class="modal fade" id="loginModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered" style="max-width:380px">
+            <div class="modal-content">
+                <div class="login-modal-header">
+                    <div class="login-icon-wrap"><i class="fas fa-user-shield"></i></div>
+                    <h5>เข้าสู่ระบบ Admin</h5>
+                    <p>เฉพาะอาจารย์ผู้ตรวจงานวิจัยเท่านั้น</p>
+                </div>
+                <div class="modal-body" style="padding: 28px 24px">
+                    <div id="loginError" style="display:none; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 14px; font-size:13px; color:#b91c1c; margin-bottom:16px;">
+                        <i class="fas fa-circle-exclamation me-1"></i> ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ชื่อผู้ใช้</label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background:var(--bg2);border-color:var(--border);border-right:none">
+                                <i class="fas fa-user" style="color:var(--primary-light);font-size:13px"></i>
+                            </span>
+                            <input type="text" class="form-control" id="loginUser" placeholder="Username"
+                                   style="border-left:none" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">รหัสผ่าน</label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background:var(--bg2);border-color:var(--border);border-right:none">
+                                <i class="fas fa-lock" style="color:var(--primary-light);font-size:13px"></i>
+                            </span>
+                            <input type="password" class="form-control" id="loginPass" placeholder="Password"
+                                   style="border-left:none;border-right:none"
+                                   onkeydown="if(event.key==='Enter')doLogin()">
+                            <button type="button" class="input-group-text" id="togglePassBtn"
+                                    style="background:var(--bg2);border-color:var(--border);border-left:none;cursor:pointer"
+                                    onclick="togglePassVis()">
+                                <i class="fas fa-eye" id="passEyeIcon" style="color:var(--text-muted);font-size:13px"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="btn-primary-custom w-100 justify-content-center" onclick="doLogin()" style="font-size:15px;padding:12px">
+                        <i class="fas fa-right-to-bracket"></i> เข้าสู่ระบบ
+                    </button>
+                </div>
+                <div class="modal-footer justify-content-center" style="padding:12px 24px 20px; border-top:none">
+                    <button type="button" class="btn-secondary-custom" data-bs-dismiss="modal" onclick="clearLoginForm()">ยกเลิก</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Evaluation Modal ── -->
+    <div class="modal fade" id="evalModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-clipboard-check me-2"></i>ประเมินงานวิจัย
+                        <span id="eval_id_text" style="opacity:0.8;font-weight:400;font-size:13px"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="eval_id">
+                    <div class="mb-3">
+                        <label class="form-label">อัปเดตสถานะ</label>
+                        <select class="form-select" id="eval_status">
+                            <option value="รอตรวจ">รอตรวจ</option>
+                            <option value="แก้ไข">แก้ไข</option>
+                            <option value="อนุมัติ">อนุมัติ</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">คะแนนประเมิน (เต็ม 100)</label>
+                        <input type="number" class="form-control" id="eval_score" min="0" max="100" placeholder="0 – 100">
+                    </div>
+                    <div class="mb-1">
+                        <label class="form-label">ความคิดเห็น / ข้อเสนอแนะ</label>
+                        <textarea class="form-control" id="eval_comment" rows="3" placeholder="พิมพ์ข้อเสนอแนะ..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary-custom" data-bs-dismiss="modal">ยกเลิก</button>
+                    <button type="button" class="btn-primary-custom" onclick="submitEvaluation()">
+                        <i class="fas fa-save"></i> บันทึกผล
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const GAS_URL = "https://script.google.com/macros/s/AKfycbyaGkgaZELU7ZilUhF68g_7st9g_E4aUgWDAW_MigVwQ9k6Hp4ukJ82ObB1TWmayXGW/exec";
+        const ADMIN_USER = "Admin";
+        const ADMIN_PASS = "1234";
+
+        let isAdmin = false;
+        let rawData = [];
+        let chartInstanceType = null;
+        let chartInstanceStatus = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchData();
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('darkIcon').className = 'fas fa-sun';
+            }
+        });
+
+        /* ── Loader ── */
+        function showLoader(show) {
+            document.getElementById('loader').style.display = show ? 'flex' : 'none';
+        }
+
+        /* ── Dark mode ── */
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const dark = document.body.classList.contains('dark-mode');
+            document.getElementById('darkIcon').className = dark ? 'fas fa-sun' : 'fas fa-moon';
+            localStorage.setItem('theme', dark ? 'dark' : 'light');
+        }
+
+        /* ── File helpers ── */
+        function showFileName(inputId, displayId) {
+            const f = document.getElementById(inputId).files[0];
+            document.getElementById(displayId).textContent = f ? f.name : '';
+        }
+        function clearFileNames() {
+            document.getElementById('file1name').textContent = '';
+            document.getElementById('file2name').textContent = '';
+        }
+
+        /* ── Admin Login ── */
+        function showLoginModal() {
+            clearLoginForm();
+            new bootstrap.Modal(document.getElementById('loginModal')).show();
+            setTimeout(() => document.getElementById('loginUser').focus(), 400);
+        }
+
+        function clearLoginForm() {
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+            document.getElementById('loginError').style.display = 'none';
+        }
+
+        function togglePassVis() {
+            const inp = document.getElementById('loginPass');
+            const icon = document.getElementById('passEyeIcon');
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                icon.className = 'fas fa-eye-slash';
+            } else {
+                inp.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        }
+
+        function doLogin() {
+            const u = document.getElementById('loginUser').value.trim();
+            const p = document.getElementById('loginPass').value;
+            if (u === ADMIN_USER && p === ADMIN_PASS) {
+                isAdmin = true;
+                bootstrap.Modal.getInstance(document.getElementById('loginModal')).hide();
+                updateAdminUI();
+                renderTable();
+                fetchMessages();
+                Swal.fire({ icon: 'success', title: 'เข้าสู่ระบบสำเร็จ', text: 'ยินดีต้อนรับ Admin', timer: 1500, showConfirmButton: false });
+            } else {
+                document.getElementById('loginError').style.display = 'block';
+                document.getElementById('loginPass').value = '';
+                document.getElementById('loginPass').focus();
+            }
+        }
+
+        function adminLogout() {
+            isAdmin = false;
+            updateAdminUI();
+            renderTable();
+            Swal.fire({ icon: 'info', title: 'ออกจากระบบแล้ว', timer: 1200, showConfirmButton: false });
+        }
+
+        function updateAdminUI() {
+            document.getElementById('adminLoginBtn').style.display    = isAdmin ? 'none'  : 'flex';
+            document.getElementById('adminLoggedIn').style.display    = isAdmin ? 'flex'  : 'none';
+            document.getElementById('sidebarAdminNote').style.display = isAdmin ? 'none'  : 'block';
+            document.getElementById('sidebarAdminInfo').style.display = isAdmin ? 'block' : 'none';
+            document.getElementById('msgListSection').style.display   = isAdmin ? 'block' : 'none';
+            if (!isAdmin) {
+                document.getElementById('msgList').innerHTML = '';
+                document.getElementById('msgBadge').style.display = 'none';
+            }
+        }
+
+        /* ── Data ── */
+        async function fetchData() {
+            showLoader(true);
+            try {
+                const res  = await fetch(`${GAS_URL}?action=getData`);
+                const json = await res.json();
+                if (json.status === 'success') {
+                    rawData = json.data.map(row => ({
+                        id:         row['Research ID']    || row[0]  || '-',
+                        date:       row['Submit Date']    || row[1]  || '-',
+                        researcher: row['Researcher Name'] || row[2]  || '-',
+                        position:   row['Position']       || row[3]  || '-',
+                        title:      row['Thai Title']     || row[6]  || '-',
+                        type:       row['Research Type']  || row[8]  || '-',
+                        file1:      row['Chapter1 URL']   || row[14] || '',
+                        file2:      row['Chapter2 URL']   || row[15] || '',
+                        status:     row['Status']         || row[16] || 'รอตรวจ',
+                        score:      row['Score']          || row[17] || '',
+                        comment:    row['Comment']        || row[18] || ''
+                    }));
+                    processData();
+                } else throw new Error(json.message);
+            } catch (err) {
+                console.error(err);
+                Swal.fire('การเชื่อมต่อขัดข้อง', 'ไม่สามารถดึงข้อมูลได้ โปรดตรวจสอบสิทธิ์การแชร์ของ Web App', 'error');
+                rawData = [];
+                processData();
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        function processData() {
+            renderTable();
+            updateCharts();
+            const valid = rawData.filter(r => r.id && r.id !== '-');
+            document.getElementById('countAll').innerText      = valid.length;
+            document.getElementById('countPending').innerText  = valid.filter(r => r.status === 'รอตรวจ').length;
+            document.getElementById('countEdit').innerText     = valid.filter(r => r.status === 'แก้ไข').length;
+            document.getElementById('countApproved').innerText = valid.filter(r => r.status === 'อนุมัติ').length;
+        }
+
+        function renderTable() {
+            const tbody      = document.getElementById('tableBody');
+            tbody.innerHTML  = '';
+            const searchTxt  = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            const statusFltr = document.getElementById('statusFilter')?.value || 'all';
+
+            let filtered = rawData.filter(r => r.id && r.id !== '-');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-inbox"></i><p>ยังไม่มีข้อมูลในระบบ</p></div></td></tr>`;
+                return;
+            }
+
+            filtered = filtered.filter(row => {
+                const matchSearch  = row.title.toLowerCase().includes(searchTxt)
+                    || row.researcher.toLowerCase().includes(searchTxt)
+                    || row.id.toLowerCase().includes(searchTxt);
+                const matchStatus  = statusFltr === 'all' || row.status === statusFltr;
+                return matchSearch && matchStatus;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><i class="fas fa-magnifying-glass"></i><p>ไม่พบข้อมูลที่ค้นหา</p></div></td></tr>`;
+                return;
+            }
+
+            filtered.forEach(row => {
+                let badgeClass = 'badge-pending';
+                if (row.status === 'อนุมัติ') badgeClass = 'badge-approved';
+                if (row.status === 'แก้ไข')   badgeClass = 'badge-edit';
+
+                let filesHtml = '';
+                if (row.file1) filesHtml += `<a href="${row.file1}" target="_blank" class="file-badge ch1 me-1"><i class="fas fa-file-pdf"></i> บท 1</a>`;
+                if (row.file2) filesHtml += `<a href="${row.file2}" target="_blank" class="file-badge ch2"><i class="fas fa-file-pdf"></i> บท 2</a>`;
+                if (!filesHtml) filesHtml = '<span style="color:var(--text-muted);font-size:12px">—</span>';
+
+                /* ปุ่มจัดการ: Admin เท่านั้นตรวจประเมินได้ */
+                let actionHtml = isAdmin
+                    ? `<button class="btn-eval" onclick="openEvalModal('${row.id}','${row.status}','${row.score}','${row.comment}')"><i class="fas fa-clipboard-check"></i> ตรวจประเมิน</button>`
+                    : `<button class="btn-view-comment" onclick="Swal.fire('ข้อเสนอแนะ','${row.comment || 'ยังไม่มีความคิดเห็น'}','info')"><i class="fas fa-eye"></i> ดู Comment</button>`;
+
+                let displayDate = row.date;
+                try { if (row.date.includes('T')) displayDate = new Date(row.date).toLocaleDateString('th-TH'); } catch(e) {}
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong style="color:var(--primary)">${row.id}</strong></td>
+                    <td style="color:var(--text-muted);font-size:12px;white-space:nowrap">${displayDate}</td>
+                    <td>
+                        <div class="fw-semibold text-truncate" style="max-width:220px;font-size:13px" title="${row.title}">${row.title}</div>
+                        <small style="color:var(--primary-light)">${row.researcher}</small>
+                    </td>
+                    <td style="font-size:12px;color:var(--text-muted)">${row.position || '—'}</td>
+                    <td style="font-size:12px;color:var(--text-muted)">${row.type}</td>
+                    <td>${filesHtml}</td>
+                    <td><span class="badge-status ${badgeClass}">${row.status}</span></td>
+                    <td>${actionHtml}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        /* ── Charts ── */
+        function updateCharts() {
+            const typeCanvas   = document.getElementById('typeChart');
+            const statusCanvas = document.getElementById('statusChart');
+            if (!typeCanvas || !statusCanvas) return;
+
+            const valid = rawData.filter(r => r.id && r.id !== '-');
+            const typeCounts = {};
+            valid.forEach(r => {
+                const t = (r.type && r.type.trim()) ? r.type : 'ไม่ได้ระบุ';
+                typeCounts[t] = (typeCounts[t] || 0) + 1;
+            });
+            const statusCounts = { 'รอตรวจ': 0, 'แก้ไข': 0, 'อนุมัติ': 0 };
+            valid.forEach(r => { if (statusCounts[r.status] !== undefined) statusCounts[r.status]++; });
+
+            const palette   = ['#0f766e','#14b8a6','#06b6d4','#6366f1','#f59e0b','#ef4444','#8b5cf6','#10b981','#f97316'];
+            const isDark    = document.body.classList.contains('dark-mode');
+            const fontColor = isDark ? '#94a3b8' : '#6b7280';
+
+            const ctxType = typeCanvas.getContext('2d');
+            if (chartInstanceType) chartInstanceType.destroy();
+            chartInstanceType = new Chart(ctxType, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(typeCounts).length ? Object.keys(typeCounts) : ['ยังไม่มีข้อมูล'],
+                    datasets: [{
+                        data: Object.keys(typeCounts).length ? Object.values(typeCounts) : [1],
+                        backgroundColor: Object.keys(typeCounts).length ? palette : ['#e2e8f0'],
+                        borderWidth: 2,
+                        borderColor: isDark ? '#152236' : '#ffffff',
+                        hoverOffset: 6
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '60%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { boxWidth: 10, boxHeight: 10, borderRadius: 3, font: { family: 'Kanit', size: 12 }, color: fontColor, padding: 12 }
+                        }
+                    }
+                }
+            });
+
+            const ctxStatus = statusCanvas.getContext('2d');
+            if (chartInstanceStatus) chartInstanceStatus.destroy();
+            chartInstanceStatus = new Chart(ctxStatus, {
+                type: 'bar',
+                data: {
+                    labels: ['รอตรวจ', 'แก้ไข', 'อนุมัติ'],
+                    datasets: [{
+                        label: 'จำนวนงานวิจัย',
+                        data: [statusCounts['รอตรวจ'], statusCounts['แก้ไข'], statusCounts['อนุมัติ']],
+                        backgroundColor: ['rgba(245,158,11,0.85)', 'rgba(239,68,68,0.85)', 'rgba(16,185,129,0.85)'],
+                        borderRadius: 8, borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, precision: 0, font: { family: 'Kanit', size: 12 }, color: fontColor },
+                            grid: { color: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)' }
+                        },
+                        x: {
+                            ticks: { font: { family: 'Kanit', size: 13 }, color: fontColor },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        /* ── Form Submit ── */
+        function getBase64(file) {
+            return new Promise((resolve, reject) => {
+                if (!file) return resolve(null);
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload  = () => resolve({ name: file.name, base64: reader.result });
+                reader.onerror = err => reject(err);
+            });
+        }
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            const file1 = document.getElementById('f_file1').files[0];
+            const file2 = document.getElementById('f_file2').files[0];
+            const maxSize = 20 * 1024 * 1024;
+            if ((file1 && file1.size > maxSize) || (file2 && file2.size > maxSize))
+                return Swal.fire('ข้อผิดพลาด', 'ขนาดไฟล์เกิน 20MB', 'error');
+
+            showLoader(true);
+            try {
+                const b64File1 = await getBase64(file1);
+                const b64File2 = await getBase64(file2);
+                const payload = {
+                    researcherName: document.getElementById('f_name').value,
+                    position:       document.getElementById('f_position').value,
+                    department:     document.getElementById('f_dept').value,
+                    phone:          document.getElementById('f_phone').value,
+                    email:          document.getElementById('f_email').value,
+                    thaiTitle:      document.getElementById('f_title_th').value,
+                    englishTitle:   document.getElementById('f_title_en').value,
+                    researchType:   document.getElementById('f_type').value,
+                    objectives:     document.getElementById('f_objective').value,
+                    sample:         document.getElementById('f_sample').value,
+                    location:       document.getElementById('f_location').value,
+                    remarks:        document.getElementById('f_remarks').value,
+                    file1: b64File1, file2: b64File2
+                };
+                const response = await fetch(GAS_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'saveResearch', payload })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    Swal.fire('สำเร็จ!', `ส่งงานวิจัยเรียบร้อยแล้ว<br>รหัสของคุณคือ <b>${result.id}</b>`, 'success');
+                    document.getElementById('researchForm').reset();
+                    clearFileNames();
+                    fetchData();
+                    new bootstrap.Tab(document.getElementById('dashboard-tab')).show();
+                } else throw new Error(result.message);
+            } catch (error) {
+                console.error(error);
+                Swal.fire('ข้อผิดพลาด', 'ไม่สามารถบันทึกข้อมูลได้', 'error');
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        /* ── Evaluation ── */
+        function openEvalModal(id, status, score, comment) {
+            if (!isAdmin) {
+                Swal.fire('ไม่มีสิทธิ์', 'กรุณาเข้าสู่ระบบ Admin ก่อน', 'warning');
+                return;
+            }
+            document.getElementById('eval_id').value        = id;
+            document.getElementById('eval_id_text').innerText = ` (${id})`;
+            document.getElementById('eval_status').value    = status || 'รอตรวจ';
+            document.getElementById('eval_score').value     = score || '';
+            document.getElementById('eval_comment').value   = comment !== 'undefined' ? comment : '';
+            new bootstrap.Modal(document.getElementById('evalModal')).show();
+        }
+
+        async function submitEvaluation() {
+            const id      = document.getElementById('eval_id').value;
+            const status  = document.getElementById('eval_status').value;
+            const score   = document.getElementById('eval_score').value;
+            const comment = document.getElementById('eval_comment').value;
+            bootstrap.Modal.getInstance(document.getElementById('evalModal')).hide();
+            showLoader(true);
+            try {
+                const response = await fetch(GAS_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'updateStatus', payload: { researchId: id, status, score, comment } })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    Swal.fire('อัปเดตสำเร็จ', 'บันทึกผลการประเมินแล้ว', 'success');
+                    fetchData();
+                } else throw new Error(result.message);
+            } catch (error) {
+                console.error(error);
+                Swal.fire('ข้อผิดพลาด', 'ไม่สามารถบันทึกการประเมินได้', 'error');
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        /* ── Export ── */
+        function exportCSV() {
+            if (!rawData.length) return Swal.fire('แจ้งเตือน', 'ไม่มีข้อมูลให้ Export', 'warning');
+            let csv = 'ID,Date,Researcher,Position,Title,Type,Status,Score,Comment\n';
+            rawData.forEach(row => {
+                if (row.id === '-' || !row.id) return;
+                const title   = `"${row.title.replace(/"/g,'""')}"`;
+                const comment = `"${(row.comment||'').replace(/"/g,'""')}"`;
+                csv += `${row.id},${row.date},${row.researcher},${row.position||''},${title},${row.type},${row.status},${row.score||''},${comment}\n`;
+            });
+            const blob = new Blob(["﻿"+csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Research_Data.csv";
+            link.click();
+        }
+
+        /* ── Messages ── */
+        async function fetchMessages() {
+            if (!isAdmin) return;
+            try {
+                const res  = await fetch(`${GAS_URL}?action=getMessages`);
+                const json = await res.json();
+                if (json.status === 'success') {
+                    renderMessages(json.data);
+                } else throw new Error(json.message);
+            } catch (err) {
+                console.error(err);
+                document.getElementById('msgList').innerHTML =
+                    `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>ไม่สามารถโหลดข้อความได้</p></div>`;
+            }
+        }
+
+        function renderMessages(data) {
+            const container = document.getElementById('msgList');
+            const badge     = document.getElementById('msgBadge');
+            if (!data || data.length === 0) {
+                container.innerHTML = `<div class="empty-state"><i class="fas fa-inbox"></i><p>ยังไม่มีข้อความ</p></div>`;
+                badge.style.display = 'none';
+                return;
+            }
+            const reversed = [...data].reverse();
+            container.innerHTML = reversed.map((m, i) => `
+                <div class="msg-bubble">
+                    <div class="msg-bubble-header">
+                        <div class="msg-sender">
+                            <i class="fas fa-user-circle" style="color:#6366f1;font-size:18px"></i>
+                            ${escHtml(m['Sender Name'] || '-')}
+                        </div>
+                        <span class="msg-date"><i class="fas fa-clock" style="margin-right:4px;opacity:0.6"></i>${m['Date'] || ''}</span>
+                    </div>
+                    <div class="msg-text">${escHtml(m['Message'] || '')}</div>
+                </div>
+            `).join('');
+            badge.textContent   = data.length;
+            badge.style.display = 'inline-flex';
+        }
+
+        function escHtml(str) {
+            return String(str)
+                .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+                .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        async function sendMessage() {
+            const sender  = document.getElementById('msg_sender').value.trim();
+            const message = document.getElementById('msg_text').value.trim();
+            if (!sender)  return Swal.fire('แจ้งเตือน', 'กรุณากรอกชื่อ-สกุลของคุณก่อน', 'warning');
+            if (!message) return Swal.fire('แจ้งเตือน', 'กรุณากรอกข้อความก่อน', 'warning');
+            showLoader(true);
+            try {
+                const response = await fetch(GAS_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'saveMessage', payload: { senderName: sender, message } })
+                });
+                const result = await response.json();
+                if (result.status === 'success') {
+                    document.getElementById('msg_sender').value = '';
+                    document.getElementById('msg_text').value   = '';
+                    Swal.fire({
+                        icon: 'success', title: 'ส่งข้อความสำเร็จ',
+                        text: 'อาจารย์จะได้รับข้อความของคุณเร็วๆ นี้',
+                        timer: 2000, showConfirmButton: false
+                    });
+                } else throw new Error(result.message);
+            } catch (error) {
+                console.error(error);
+                Swal.fire('ข้อผิดพลาด', 'ไม่สามารถส่งข้อความได้', 'error');
+            } finally {
+                showLoader(false);
+            }
+        }
+    </script>
+</body>
+</html>
